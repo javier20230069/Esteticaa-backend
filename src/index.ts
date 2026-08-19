@@ -14,6 +14,9 @@ import dashboardRoutes from './routes/dashboard.routes';
 import alexaRoutes from './routes/alexa.routes';
 import siteSettingsRoutes from './routes/siteSettings.routes';
 import clientsRoutes from './routes/clients.routes';
+import ordersRoutes from './routes/orders.routes';
+import employeesRoutes from './routes/employees.routes';
+import inventoryRoutes from './routes/inventory.routes';
 
 dotenv.config();
 const app = express();
@@ -23,13 +26,20 @@ app.use((req, res, next) => {
     const allowedOrigins = [
         'https://stetica.netlify.app',
         'http://localhost:5173',
-        'http://localhost:5174'
-    ];
+        'http://localhost:5174',
+        'http://127.0.0.1:5173',
+        'http://127.0.0.1:5174',
+        ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map((url) => url.trim()) : [])
+    ].filter(Boolean);
     const origin = req.headers.origin;
-    if (allowedOrigins.includes(origin as string)) {
+
+    const isVercelFrontend = typeof origin === 'string'
+        && /^https:\/\/(frontend|esteticaa-frontend)[a-z0-9-]*\.vercel\.app$/i.test(origin);
+
+    if (allowedOrigins.includes(origin as string) || isVercelFrontend) {
         res.header('Access-Control-Allow-Origin', origin);
     }
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
     res.header('Access-Control-Allow-Credentials', 'true');
     if (req.method === 'OPTIONS') {
@@ -54,6 +64,9 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/alexa', alexaRoutes);
 app.use('/api/site-settings', siteSettingsRoutes);
 app.use('/api/clients', clientsRoutes);
+app.use('/api/orders', ordersRoutes);
+app.use('/api/employees', employeesRoutes);
+app.use('/api/inventory', inventoryRoutes);
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 app.get('/', (req, res) => {
